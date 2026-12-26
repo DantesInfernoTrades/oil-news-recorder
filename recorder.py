@@ -29,7 +29,7 @@ FEEDS = {
     "gcaptain_shipping": "https://gcaptain.com/feed/",
     "eia_today": "https://www.eia.gov/rss/todayinenergy.xml",
     "eia_press": "https://www.eia.gov/rss/press_rss.xml",
-      "eia_week_in_petroleum": "https://www.eia.gov/petroleum/weekly/includes/week_in_petroleum_rss.xml",
+    "eia_week_in_petroleum": "https://www.eia.gov/petroleum/weekly/includes/week_in_petroleum_rss.xml",
     "gnews_oil": GN + "oil%20OR%20crude%20OR%20OPEC",
     "gnews_conflict": GN + "Iran%20OR%20Israel%20OR%20Hormuz%20OR%20Houthi%20OR%20tanker",
     "gnews_talks_sanctions": GN + "ceasefire%20OR%20%22peace%20talks%22%20OR%20sanctions",
@@ -83,7 +83,8 @@ def parse(xml_bytes):
 
 def fetch(url):
     ua = {} if "eia.gov" in url else {"User-Agent": "Mozilla/5.0 (oil-news-recorder)"}  # EIA blocks browser-style names
-    req = urllib.request.Request(url, headers=ua)    with urllib.request.urlopen(req, timeout=20) as r:
+    req = urllib.request.Request(url, headers=ua)
+    with urllib.request.urlopen(req, timeout=20) as r:
         return r.read()
 
 
@@ -107,31 +108,3 @@ def main():
             if key in seen:
                 continue
             seen.add(key)
-            new_rows.append({"seen_utc": stamp, "source": source, "published_utc": published,
-                             "title": title, "link": link, "summary": summary})
-
-    out = DATA / "headlines" / f"{now:%Y-%m}.csv"
-    first = not out.exists()
-    with out.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
-        if first:
-            w.writeheader()
-        w.writerows(new_rows)
-    SEEN.write_text("\n".join(sorted(seen)) + "\n")
-
-    runs = DATA / "runs.csv"
-    with runs.open("a", newline="") as f:
-        w = csv.writer(f)
-        if runs.stat().st_size == 0:
-            w.writerow(["run_utc", "new_headlines", "feeds_ok", "failed_feeds"])
-        w.writerow([stamp, len(new_rows), len(FEEDS) - len(failed), " ".join(failed)])
-
-    print(f"{stamp}: {len(new_rows)} new headlines; {len(FEEDS) - len(failed)}/{len(FEEDS)} feeds OK")
-    if failed:
-        print("Failed:", ", ".join(failed))
-    if len(failed) == len(FEEDS):
-        sys.exit(1)  # every feed failed: make the run show as an error on GitHub
-
-
-if __name__ == "__main__":
-    main()
