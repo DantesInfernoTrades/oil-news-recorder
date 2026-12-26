@@ -29,6 +29,7 @@ FEEDS = {
     "gcaptain_shipping": "https://gcaptain.com/feed/",
     "eia_today": "https://www.eia.gov/rss/todayinenergy.xml",
     "eia_press": "https://www.eia.gov/rss/press_rss.xml",
+      "eia_week_in_petroleum": "https://www.eia.gov/petroleum/weekly/includes/week_in_petroleum_rss.xml",
     "gnews_oil": GN + "oil%20OR%20crude%20OR%20OPEC",
     "gnews_conflict": GN + "Iran%20OR%20Israel%20OR%20Hormuz%20OR%20Houthi%20OR%20tanker",
     "gnews_talks_sanctions": GN + "ceasefire%20OR%20%22peace%20talks%22%20OR%20sanctions",
@@ -81,8 +82,8 @@ def parse(xml_bytes):
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (oil-news-recorder)"})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    ua = {} if "eia.gov" in url else {"User-Agent": "Mozilla/5.0 (oil-news-recorder)"}  # EIA blocks browser-style names
+    req = urllib.request.Request(url, headers=ua)    with urllib.request.urlopen(req, timeout=20) as r:
         return r.read()
 
 
