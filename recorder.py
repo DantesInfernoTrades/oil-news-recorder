@@ -108,3 +108,31 @@ def main():
             if key in seen:
                 continue
             seen.add(key)
+            new_rows.append({"seen_utc": stamp, "source": source, "published_utc": published,
+                             "title": title, "link": link, "summary": summary})
+
+    out = DATA / "headlines" / f"{now:%Y-%m}.csv"
+    first = not out.exists()
+    with out.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        if first:
+            w.writeheader()
+        w.writerows(new_rows)
+    SEEN.write_text("\n".join(sorted(seen)) + "\n")
+
+    runs = DATA / "runs.csv"
+    with runs.open("a", newline="") as f:
+        w = csv.writer(f)
+        if runs.stat().st_size == 0:
+            w.writerow(["run_utc", "new_headlines", "feeds_ok", "failed_feeds"])
+        w.writerow([stamp, len(new_rows), len(FEEDS) - len(failed), " ".join(failed)])
+
+    print(f"{stamp}: {len(new_rows)} new headlines; {len(FEEDS) - len(failed)}/{len(FEEDS)} feeds OK")
+    if failed:
+        print("Failed:", ", ".join(failed))
+    if len(failed) == len(FEEDS):
+        sys.exit(1)  # every feed failed: make the run show as an error on GitHub
+
+
+if __name__ == "__main__":
+    main()
