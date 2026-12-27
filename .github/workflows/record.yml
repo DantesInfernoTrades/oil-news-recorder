@@ -17,18 +17,7 @@ concurrency:
   group: recorder
   cancel-in-progress: false
 
-jobs:      - name: Phone alert if the run failed
-        if: failure()
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: |
-          curl -s -H "Title: Oil news recorder" -H "Priority: high" -d "A run FAILED. Open GitHub, oil-news-recorder, Actions." "https://ntfy.sh/$NTFY_TOPIC"
-      - name: Test alert
-        if: inputs.test_alert
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: |
-          curl -s -H "Title: Oil news recorder" -d "Test alert - the recorder can reach your phone." "https://ntfy.sh/$NTFY_TOPIC"
+jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -44,4 +33,15 @@ jobs:      - name: Phone alert if the run failed
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git commit -m "Headlines $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1
-      
+      - name: Phone alert if the run failed
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -s -H "Title: Oil news recorder" -H "Priority: high" -d "A run FAILED. Open GitHub, oil-news-recorder, Actions." "https://ntfy.sh/$NTFY_TOPIC"
+      - name: Test alert
+        if: inputs.test_alert
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -s -H "Title: Oil news recorder" -d "Test alert - the recorder can reach your phone." "https://ntfy.sh/$NTFY_TOPIC"
