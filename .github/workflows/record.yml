@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "Send a test alert to my phone"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,3 +33,10 @@ jobs:
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git commit -m "Headlines $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1
+      - name: Phone alert
+        if: failure() || inputs.test_alert
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          MSG: ${{ failure() && 'A run FAILED. Open GitHub > oil-news-recorder > Actions.' || 'Test alert - the recorder can reach your phone.' }}
+        run: |
+          curl -s -H "Title: Oil news recorder" -H "Priority: high" -d "$MSG" "https://ntfy.sh/$NTFY_TOPIC"
