@@ -1,0 +1,36 @@
+name: Kalshi snapshot
+
+on:
+  schedule:
+    - cron: "7 13-22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kalshi
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save Kalshi WTI markets
+        run: python3 kalshi_snapshot.py
+      - name: Save snapshot to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/kalshi
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Kalshi snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1
+      - name: Phone alert if the run failed
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -s -H "Title: Kalshi snapshot" -H "Priority: high" -d "A Kalshi snapshot run FAILED. Open GitHub, oil-news-recorder, Actions." "https://ntfy.sh/$NTFY_TOPIC"
