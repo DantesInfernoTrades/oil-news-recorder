@@ -1,0 +1,43 @@
+name: Guardian history
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "How many weekly counts to fetch this run (max 480)"
+        default: "480"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guardian
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch weekly counts
+        env:
+          GUARDIAN_API_KEY: ${{ secrets.GUARDIAN_API_KEY }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+        run: python3 guardian_history.py
+      - name: Save counts to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/guardian
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Guardian counts $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1
+      - name: Phone alert if the run failed
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -s -H "Title: Guardian history" -H "Priority: high" -d "A Guardian download run FAILED. Open GitHub, oil-news-recorder, Actions." "https://ntfy.sh/$NTFY_TOPIC"
